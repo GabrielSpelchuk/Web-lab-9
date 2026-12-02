@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task 9 - JWT Access Control</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f4f6f8;
+    color: #1f2937;
+    zoom: 0.78;
+  }
+  .topbar {
+    height: 54px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e6ea;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+  }
+  .brand { font-size: 16px; font-weight: 700; letter-spacing: .2px; }
+  .brand span { color: #ff6c37; }
+  .topmeta { font-size: 12px; color: #6b7280; }
+  .topmeta b { color: #111827; }
+  .layout { display: flex; min-height: calc(100vh - 54px); }
+  .sidebar {
+    width: 252px;
+    background: #ffffff;
+    border-right: 1px solid #e2e6ea;
+    padding: 14px 10px;
+  }
+  .side-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #6b7280;
+    padding: 0 8px 10px;
+  }
+  .side-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    color: #374151;
+    margin-bottom: 2px;
+  }
+  .side-item.active { background: #fff1eb; color: #c2410c; font-weight: 600; }
+  .side-item .num { width: 16px; color: #9ca3af; font-size: 10.5px; text-align: right; }
+  .side-item.active .num { color: #f97316; }
+  .side-item .m { font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+  .side-item .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m.GET { background: #dcfce7; color: #166534; }
+  .m.POST { background: #ffedd5; color: #9a3412; }
+  .m.PUT { background: #dbeafe; color: #1e40af; }
+  .m.DELETE { background: #fee2e2; color: #991b1b; }
+  main { flex: 1; padding: 16px 20px 20px; min-width: 0; }
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e6ea;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid #eef1f4;
+    background: #fafbfc;
+  }
+  .label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    color: #6b7280;
+  }
+  .status {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .status.ok { background: #dcfce7; color: #166534; }
+  .status.err { background: #fee2e2; color: #991b1b; }
+  .status.empty { background: #e5e7eb; color: #374151; }
+  .time, .size { font-size: 11px; color: #6b7280; }
+  .urlbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px 8px;
+  }
+  .method {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 4px;
+  }
+  .method.GET { background: #dcfce7; color: #166534; }
+  .method.POST { background: #ffedd5; color: #9a3412; }
+  .method.PUT { background: #dbeafe; color: #1e40af; }
+  .method.DELETE { background: #fee2e2; color: #991b1b; }
+  .url {
+    flex: 1;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    color: #111827;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 7px 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .send {
+    background: #ff6c37;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: 5px;
+  }
+  .role-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px 10px;
+    font-size: 11.5px;
+    color: #6b7280;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    letter-spacing: .3px;
+  }
+  .badge.USER { background: #dbeafe; color: #1e40af; }
+  .badge.MODERATOR { background: #ede9fe; color: #5b21b6; }
+  .badge.ADMIN { background: #fee2e2; color: #991b1b; }
+  .desc { color: #4b5563; }
+  .tabs {
+    display: flex;
+    gap: 18px;
+    padding: 0 14px;
+    border-bottom: 1px solid #eef1f4;
+    font-size: 11px;
+    color: #6b7280;
+  }
+  .tabs span { padding: 6px 0 7px; }
+  .tabs .active { color: #c2410c; font-weight: 600; border-bottom: 2px solid #ff6c37; }
+  table.headers { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.headers td { padding: 5px 14px; vertical-align: top; border-bottom: 1px solid #f3f5f7; }
+  table.headers td:first-child { width: 130px; color: #6b7280; }
+  table.headers td:last-child { font-family: Consolas, monospace; color: #111827; word-break: break-all; }
+  .body-block {
+    padding: 8px 14px 10px;
+    border-top: 1px solid #f3f5f7;
+  }
+  .body-block .blabel { font-size: 10px; font-weight: 700; color: #6b7280; letter-spacing: .6px; margin-bottom: 4px; }
+  pre {
+    margin: 0;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #111827;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .jwt-line {
+    padding: 7px 14px 9px;
+    border-top: 1px solid #f3f5f7;
+    font-size: 10.5px;
+    color: #6b7280;
+  }
+  .jwt-line code {
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    color: #111827;
+    background: #f8fafc;
+    border: 1px solid #eef1f4;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .response-body { padding: 10px 14px 12px; }
+  .empty-body { color: #9ca3af; font-style: italic; font-size: 12px; }
+  .error { color: #991b1b; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">JWT <span>Access Control</span> <span style="color:#9ca3af;font-weight:400;font-size:12px;">· Task 9</span></div>
+    <div class="topmeta">API Client · different authorities · request <b id="counter">1 / 10</b></div>
+  </div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-title">Requests (10)</div>
+      <div id="list"></div>
+    </aside>
+    <main>
+      <section class="card request">
+        <div class="card-head"><span class="label">REQUEST</span></div>
+        <div class="urlbar">
+          <span class="method" id="method">GET</span>
+          <span class="url" id="url">http://localhost:3000/</span>
+          <span class="send">Send</span>
+        </div>
+        <div class="role-line">Role: <span class="badge" id="roleBadge">USER</span><span class="desc" id="desc"></span></div>
+        <div class="tabs"><span class="active">Headers</span><span>Body</span><span>JWT payload</span></div>
+        <table class="headers">
+          <tr><td>Authorization</td><td id="authHeader">Bearer …</td></tr>
+          <tr id="contentTypeRow"><td>Content-Type</td><td>application/json</td></tr>
+        </table>
+        <div class="body-block" id="requestBodyBlock" style="display:none;">
+          <div class="blabel">BODY</div>
+          <pre id="requestBody"></pre>
+        </div>
+        <div class="jwt-line">JWT payload: <code id="jwtPayload">…</code></div>
+      </section>
+
+      <section class="card response">
+        <div class="card-head">
+          <span class="label">RESPONSE</span>
+          <span class="status empty" id="status">Waiting…</span>
+          <span class="time" id="time"></span>
+          <span class="size" id="size"></span>
+        </div>
+        <div class="response-body"><pre id="responseBody">Sending request…</pre></div>
+      </section>
+    </main>
+  </div>
+
+<script>
+const cases = [
+  { n: 1,  role: 'USER',      login: 'user',      method: 'GET',    path: '/api/v1/items',          desc: 'USER reads items',                  expect: 200 },
+  { n: 2,  role: 'USER',      login: 'user',      method: 'GET',    path: '/api/v1/user',           desc: 'USER accesses USER route',          expect: 200 },
+  { n: 3,  role: 'USER',      login: 'user',      method: 'GET',    path: '/api/v1/moderator',      desc: 'USER tries MODERATOR route',        expect: 403 },
+  { n: 4,  role: 'USER',      login: 'user',      method: 'GET',    path: '/api/v1/admin',          desc: 'USER tries ADMIN route',            expect: 403 },
+  { n: 5,  role: 'MODERATOR', login: 'moderator', method: 'GET',    path: '/api/v1/moderator',      desc: 'MODERATOR accesses MODERATOR route', expect: 200 },
+  { n: 6,  role: 'MODERATOR', login: 'moderator', method: 'POST',   path: '/api/v1/items',          desc: 'MODERATOR creates item',            expect: 201,
+    body: { name: 'Monitor', price: 300, description: '27 inch 4K monitor' } },
+  { n: 7,  role: 'MODERATOR', login: 'moderator', method: 'DELETE', path: '/api/v1/items/2',        desc: 'MODERATOR tries to delete',         expect: 403 },
+  { n: 8,  role: 'ADMIN',     login: 'admin',     method: 'GET',    path: '/api/v1/admin',          desc: 'ADMIN accesses ADMIN route',        expect: 200 },
+  { n: 9,  role: 'ADMIN',     login: 'admin',     method: 'DELETE', path: '/api/v1/items/3',        desc: 'ADMIN deletes item',                expect: 204 },
+  { n: 10, role: 'ADMIN',     login: 'admin',     method: 'GET',    path: '/api/v1/stats',          desc: 'ADMIN reads stats',                 expect: 200 },
+];
+
+const credentials = {
+  user:      { email: 'john@mail.com',      password: 'password' },
+  moderator: { email: 'moderator@mail.com', password: 'moderator' },
+  admin:     { email: 'admin@mail.com',     password: 'admin' },
+};
+
+const statusText = {
+  200: '200 OK',
+  201: '201 Created',
+  204: '204 No Content',
+  400: '400 Bad Request',
+  401: '401 Unauthorized',
+  403: '403 Forbidden',
+  404: '404 Not Found',
+};
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function decodeJwt(token) {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = part + '='.repeat((4 - part.length % 4) % 4);
+    return JSON.parse(decodeURIComponent(escape(atob(padded))));
+  } catch (e) {
+    return null;
+  }
+}
+
+async function login(role) {
+  const res = await fetch('/api/v1/auth/authenticate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials[role]),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error('Login failed for ' + role);
+  return data.token;
+}
+
+function renderList(current) {
+  document.getElementById('list').innerHTML = cases.map(c => `
+    <div class="side-item ${c.n === current ? 'active' : ''}">
+      <span class="num">${c.n}</span>
+      <span class="m ${c.method}">${c.method}</span>
+      <span class="p">${escapeHtml(c.path)}</span>
+    </div>
+  `).join('');
+}
+
+function shortToken(token) {
+  return token.slice(0, 34) + '…' + token.slice(-18);
+}
+
+async function main() {
+  const params = new URLSearchParams(location.search);
+  let idx = parseInt(params.get('i') || '0', 10);
+  if (!Number.isFinite(idx) || idx < 0 || idx >= cases.length) idx = 0;
+  const c = cases[idx];
+
+  document.getElementById('counter').textContent = `${c.n} / 10`;
+  document.getElementById('method').textContent = c.method;
+  document.getElementById('method').className = 'method ' + c.method;
+  document.getElementById('url').textContent = 'http://localhost:3000' + c.path;
+  document.getElementById('roleBadge').textContent = c.role;
+  document.getElementById('roleBadge').className = 'badge ' + c.role;
+  document.getElementById('desc').textContent = c.desc;
+  renderList(c.n);
+
+  try {
+    const adminToken = await login('admin');
+    // deterministic demo data for every screenshot
+    await fetch('/api/v1/admin/reset', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + adminToken },
+    });
+
+    const token = c.login === 'admin' ? adminToken : await login(c.login);
+    const payload = decodeJwt(token);
+    document.getElementById('authHeader').textContent = 'Bearer ' + shortToken(token);
+    document.getElementById('jwtPayload').textContent = JSON.stringify({
+      sub: payload.sub,
+      authorities: payload.authorities,
+    });
+
+    if (c.body) {
+      document.getElementById('requestBodyBlock').style.display = 'block';
+      document.getElementById('requestBody').textContent = JSON.stringify(c.body, null, 2);
+      document.getElementById('contentTypeRow').style.display = '';
+    } else {
+      document.getElementById('contentTypeRow').style.display = 'none';
+    }
+
+    const started = performance.now();
+    const res = await fetch(c.path, {
+      method: c.method,
+      headers: {
+        Authorization: 'Bearer ' + token,
+        ...(c.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      ...(c.body ? { body: JSON.stringify(c.body) } : {}),
+    });
+    const elapsed = Math.round(performance.now() - started);
+    const text = await res.text();
+
+    const statusEl = document.getElementById('status');
+    statusEl.textContent = statusText[res.status] || String(res.status);
+    statusEl.className = 'status ' + (res.status >= 200 && res.status < 300 ? 'ok' : 'err');
+    document.getElementById('time').textContent = elapsed + ' ms';
+    document.getElementById('size').textContent = text.length + ' B';
+
+    let bodyEl = document.getElementById('responseBody');
+    if (!text) {
+      bodyEl.innerHTML = '<span class="empty-body">(empty body)</span>';
+    } else {
+      try {
+        bodyEl.textContent = JSON.stringify(JSON.parse(text), null, 2);
+      } catch (e) {
+        bodyEl.textContent = text;
+      }
+    }
+  } catch (err) {
+    document.getElementById('status').textContent = 'ERROR';
+    document.getElementById('status').className = 'status err';
+    document.getElementById('responseBody').innerHTML = '<span class="error">' + escapeHtml(err.message) + '</span>';
+  }
+}
+
+main();
+</script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+{
+  "info": {
+    "_postman_id": "e9f0a1b2-3c4d-5e6f-7a80-91a2b3c4d5e6",
+    "name": "Task 9 - JWT Access (different authorities)",
+    "description": "JWT access to routes with different authorities.\n\nSteps:\n1. Run the server: cd Task9 && npm install && npm start\n2. Run the 3 'Get ... token' requests (they save tokens to collection variables)\n3. Run 'Reset demo data' (ADMIN) to get deterministic results\n4. Run requests 1-10 and check status codes\n\nUsers:\n- john@mail.com / password (USER)\n- moderator@mail.com / moderator (MODERATOR, USER)\n- admin@mail.com / admin (ADMIN, MODERATOR, USER)\n\nBase URL: {{baseUrl}} (default http://localhost:3000)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "user_token", "value": "", "type": "string" },
+    { "key": "moderator_token", "value": "", "type": "string" },
+    { "key": "admin_token", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "0. Get USER token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('user_token', body.token);",
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Token is present', () => pm.expect(body.token).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john@mail.com\",\n  \"password\": \"password\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "0. Get MODERATOR token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('moderator_token', body.token);",
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"moderator@mail.com\",\n  \"password\": \"moderator\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "0. Get ADMIN token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('admin_token', body.token);",
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@mail.com\",\n  \"password\": \"admin\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "0. Reset demo data (ADMIN)",
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+        "method": "POST",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/admin/reset", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "reset"] },
+        "description": "Restores the initial 3 items so create/delete requests are deterministic."
+      }
+    },
+    {
+      "name": "1. USER - GET /api/v1/items (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "2. USER - GET /api/v1/user (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/user", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user"] }
+      }
+    },
+    {
+      "name": "3. USER - GET /api/v1/moderator (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 403', () => pm.response.to.have.status(403));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/moderator", "host": ["{{baseUrl}}"], "path": ["api", "v1", "moderator"] }
+      }
+    },
+    {
+      "name": "4. USER - GET /api/v1/admin (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 403', () => pm.response.to.have.status(403));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/admin", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin"] }
+      }
+    },
+    {
+      "name": "5. MODERATOR - GET /api/v1/moderator (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{moderator_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/moderator", "host": ["{{baseUrl}}"], "path": ["api", "v1", "moderator"] }
+      }
+    },
+    {
+      "name": "6. MODERATOR - POST /api/v1/items (201)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{moderator_token}}", "type": "string" }] },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Monitor\",\n  \"price\": 300,\n  \"description\": \"27 inch 4K monitor\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "7. MODERATOR - DELETE /api/v1/items/2 (403)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 403', () => pm.response.to.have.status(403));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{moderator_token}}", "type": "string" }] },
+        "method": "DELETE",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/items/2", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items", "2"] }
+      }
+    },
+    {
+      "name": "8. ADMIN - GET /api/v1/admin (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/admin", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin"] }
+      }
+    },
+    {
+      "name": "9. ADMIN - DELETE /api/v1/items/3 (204)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 204', () => pm.response.to.have.status(204));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+        "method": "DELETE",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/items/3", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items", "3"] }
+      }
+    },
+    {
+      "name": "10. ADMIN - GET /api/v1/stats (200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] } }],
+      "request": {
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }] },
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/stats", "host": ["{{baseUrl}}"], "path": ["api", "v1", "stats"] }
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+### Task 9 - JWT access to routes with different authorities
+### Run the server first: npm start
+### Send the three token requests, then the 10 route requests.
+
+@baseUrl = http://localhost:3000
+
+### 0. Get USER token
+# @name loginUser
+POST {{baseUrl}}/api/v1/auth/authenticate
+Content-Type: application/json
+
+{
+  "email": "john@mail.com",
+  "password": "password"
+}
+
+### 0. Get MODERATOR token
+# @name loginModerator
+POST {{baseUrl}}/api/v1/auth/authenticate
+Content-Type: application/json
+
+{
+  "email": "moderator@mail.com",
+  "password": "moderator"
+}
+
+### 0. Get ADMIN token
+# @name loginAdmin
+POST {{baseUrl}}/api/v1/auth/authenticate
+Content-Type: application/json
+
+{
+  "email": "admin@mail.com",
+  "password": "admin"
+}
+
+### 0. Reset demo data (ADMIN)
+POST {{baseUrl}}/api/v1/admin/reset
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 1. USER - GET /api/v1/items (200)
+GET {{baseUrl}}/api/v1/items
+Authorization: Bearer {{loginUser.response.body.token}}
+
+### 2. USER - GET /api/v1/user (200)
+GET {{baseUrl}}/api/v1/user
+Authorization: Bearer {{loginUser.response.body.token}}
+
+### 3. USER - GET /api/v1/moderator (403)
+GET {{baseUrl}}/api/v1/moderator
+Authorization: Bearer {{loginUser.response.body.token}}
+
+### 4. USER - GET /api/v1/admin (403)
+GET {{baseUrl}}/api/v1/admin
+Authorization: Bearer {{loginUser.response.body.token}}
+
+### 5. MODERATOR - GET /api/v1/moderator (200)
+GET {{baseUrl}}/api/v1/moderator
+Authorization: Bearer {{loginModerator.response.body.token}}
+
+### 6. MODERATOR - POST /api/v1/items (201)
+POST {{baseUrl}}/api/v1/items
+Authorization: Bearer {{loginModerator.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Monitor",
+  "price": 300,
+  "description": "27 inch 4K monitor"
+}
+
+### 7. MODERATOR - DELETE /api/v1/items/2 (403)
+DELETE {{baseUrl}}/api/v1/items/2
+Authorization: Bearer {{loginModerator.response.body.token}}
+
+### 8. ADMIN - GET /api/v1/admin (200)
+GET {{baseUrl}}/api/v1/admin
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 9. ADMIN - DELETE /api/v1/items/3 (204)
+DELETE {{baseUrl}}/api/v1/items/3
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 10. ADMIN - GET /api/v1/stats (200)
+GET {{baseUrl}}/api/v1/stats
+Authorization: Bearer {{loginAdmin.response.body.token}}

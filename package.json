@@ -1,0 +1,13 @@
+{
+  "name": "task9-jwt-access",
+  "version": "1.0.0",
+  "description": "Task 9 - JWT access to routes with different authorities",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
