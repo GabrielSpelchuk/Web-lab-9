@@ -53,7 +53,6 @@ function signToken(user) {
   );
 }
 
-// POST /api/v1/auth/authenticate -> JWT
 app.post('/api/v1/auth/authenticate', (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) {
@@ -66,7 +65,6 @@ app.post('/api/v1/auth/authenticate', (req, res) => {
   res.json({ token: signToken(user) });
 });
 
-// JWT authentication middleware
 const authenticate = (req, res, next) => {
   const header = req.headers['authorization'];
   if (!header || !header.startsWith('Bearer ')) {
@@ -80,7 +78,6 @@ const authenticate = (req, res, next) => {
   }
 };
 
-// Authority check: user needs at least one of the required authorities
 const requireAuthorities = (...required) => (req, res, next) => {
   const authorities = req.auth.authorities || [];
   if (!required.some(a => authorities.includes(a))) {
@@ -100,7 +97,6 @@ const userInfo = req => ({
   authorities: req.auth.authorities,
 });
 
-// Any authenticated user
 app.get('/api/v1/items', authenticate, requireAuthorities('USER', 'MODERATOR', 'ADMIN'), (req, res) => {
   res.json({
     access: 'USER / MODERATOR / ADMIN',
@@ -109,7 +105,6 @@ app.get('/api/v1/items', authenticate, requireAuthorities('USER', 'MODERATOR', '
   });
 });
 
-// USER and above
 app.get('/api/v1/user', authenticate, requireAuthorities('USER', 'MODERATOR', 'ADMIN'), (req, res) => {
   res.json({
     message: 'Hello USER!',
@@ -118,7 +113,6 @@ app.get('/api/v1/user', authenticate, requireAuthorities('USER', 'MODERATOR', 'A
   });
 });
 
-// MODERATOR and above
 app.get('/api/v1/moderator', authenticate, requireAuthorities('MODERATOR', 'ADMIN'), (req, res) => {
   res.json({
     message: 'Hello MODERATOR!',
@@ -127,7 +121,6 @@ app.get('/api/v1/moderator', authenticate, requireAuthorities('MODERATOR', 'ADMI
   });
 });
 
-// ADMIN only
 app.get('/api/v1/admin', authenticate, requireAuthorities('ADMIN'), (req, res) => {
   res.json({
     message: 'Hello ADMIN!',
@@ -136,7 +129,6 @@ app.get('/api/v1/admin', authenticate, requireAuthorities('ADMIN'), (req, res) =
   });
 });
 
-// MODERATOR and above can create
 app.post('/api/v1/items', authenticate, requireAuthorities('MODERATOR', 'ADMIN'), (req, res) => {
   const { name, price, description } = req.body || {};
   if (!name || price === undefined) {
@@ -151,7 +143,6 @@ app.post('/api/v1/items', authenticate, requireAuthorities('MODERATOR', 'ADMIN')
   });
 });
 
-// ADMIN only can delete
 app.delete('/api/v1/items/:id', authenticate, requireAuthorities('ADMIN'), (req, res) => {
   const id = parseInt(req.params.id, 10);
   const index = items.findIndex(item => item.id === id);
@@ -162,7 +153,6 @@ app.delete('/api/v1/items/:id', authenticate, requireAuthorities('ADMIN'), (req,
   res.status(204).send();
 });
 
-// ADMIN only statistics
 app.get('/api/v1/stats', authenticate, requireAuthorities('ADMIN'), (req, res) => {
   const totalItems = items.length;
   const totalValue = items.reduce((sum, item) => sum + item.price, 0);
@@ -177,14 +167,12 @@ app.get('/api/v1/stats', authenticate, requireAuthorities('ADMIN'), (req, res) =
   });
 });
 
-// Reset demo data (ADMIN only) - used by the demo page and tests
 app.post('/api/v1/admin/reset', authenticate, requireAuthorities('ADMIN'), (req, res) => {
   items = initialItems.map(item => ({ ...item }));
   nextId = 4;
   res.json({ message: 'Demo data reset', items });
 });
 
-// Demo page for screenshots
 app.get('/demo', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'demo.html'));
 });
